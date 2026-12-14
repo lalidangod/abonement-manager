@@ -24,7 +24,7 @@ jobs:
 
       - name: Extract project
         run: |
-          unzip AbonementManager_Android_Source.zip -d project
+          unzip AbonementManager_Android_Source.zip (1) -d project
 
       - name: Build APK
         run: |
