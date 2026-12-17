@@ -51,10 +51,30 @@ jobs:
           }
           EOF
 
-      - name: Apply version 1.4.1 source
+      - name: Apply CoachFlow 1.5 source
         run: |
-          cp version141/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
-          sed -i 's/versionCode = 1/versionCode = 6/; s/versionName = "1.0"/versionName = "1.4.1"/' project/app/build.gradle.kts
+          cp version15/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
+          sed -i 's/versionCode = 1/versionCode = 7/; s/versionName = "1.0"/versionName = "1.5"/' project/app/build.gradle.kts
+
+          mkdir -p project/app/src/main/res/drawable
+          cat > project/app/src/main/res/drawable/coachflow_icon.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="64" android:viewportHeight="64">
+            <path android:fillColor="#142D27" android:pathData="M0,0H64V64H0Z"/>
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:strokeLineCap="round" android:pathData="M43,17 A19,19 0,1 0,43 47"/>
+            <path android:strokeColor="#5CE4A0" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M22,33 L30,41 L49,20"/>
+          </vector>
+          EOF
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          p="project/app/src/main/AndroidManifest.xml"
+          ns="http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android",ns)
+          tree=ET.parse(p)
+          app=tree.getroot().find("application")
+          for key,value in {"label":"CoachFlow","icon":"@drawable/coachflow_icon","roundIcon":"@drawable/coachflow_icon"}.items():
+              app.set("{"+ns+"}"+key,value)
+          tree.write(p,encoding="utf-8",xml_declaration=True)
+          PY
 
       - name: Build debug APK
         working-directory: project
