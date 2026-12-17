@@ -51,20 +51,10 @@ jobs:
           }
           EOF
 
-      - name: Fix Kotlin client list state
-        working-directory: project
-        shell: bash
+      - name: Apply version 1.1 source
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("app/src/main/java/com/example/abonementmanager/MainActivity.kt")
-          s = p.read_text()
-          old = "mutableStateOf(Store.load(context))"
-          new = "mutableStateOf<List<Client>>(Store.load(context))"
-          if old not in s and new not in s:
-              raise SystemExit("Expected client state declaration not found")
-          p.write_text(s.replace(old, new))
-          PY
+          cp version11/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
+          sed -i 's/versionCode = 1/versionCode = 2/; s/versionName = "1.0"/versionName = "1.1"/' project/app/build.gradle.kts
 
       - name: Build debug APK
         working-directory: project
