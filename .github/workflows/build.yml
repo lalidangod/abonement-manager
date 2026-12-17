@@ -1,11 +1,14 @@
 
-name: Build Android APK
+name: Build signed CoachFlow APK
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -14,6 +17,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -54,7 +59,7 @@ jobs:
       - name: Apply CoachFlow 1.6 source
         run: |
           cp version16/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
-          sed -i 's/versionCode = 1/versionCode = 8/; s/versionName = "1.0"/versionName = "1.6"/' project/app/build.gradle.kts
+          sed -i 's/versionCode = 1/versionCode = 9/; s/versionName = "1.0"/versionName = "1.6"/' project/app/build.gradle.kts
 
           mkdir -p project/app/src/main/res/drawable
           cat > project/app/src/main/res/drawable/coachflow_icon.xml <<'EOF'
@@ -76,13 +81,45 @@ jobs:
           tree.write(p,encoding="utf-8",xml_declaration=True)
           PY
 
-      - name: Build debug APK
+      - name: Build release APK
         working-directory: project
-        run: gradle -I align-jvm.gradle assembleDebug --stacktrace
+        run: gradle -I align-jvm.gradle assembleRelease --stacktrace
 
-      - name: Upload APK
+      - name: Sign and verify CoachFlow APK
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [[ -z "$KEYSTORE_BASE64" || -z "$KEYSTORE_PASSWORD" ]]; then
+            echo "Required signing secrets are missing."
+            exit 1
+          fi
+          SIGN_DIR="$(mktemp -d "$RUNNER_TEMP/coachflow-sign.XXXXXX")"
+          trap 'rm -rf "$SIGN_DIR"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$SIGN_DIR/coachflow.p12"
+          unset KEYSTORE_BASE64
+          SDK_TOOLS="$(find "${ANDROID_HOME}/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          test -n "$SDK_TOOLS"
+          SDK_TOOLS="$(dirname "$SDK_TOOLS")"
+          INPUT="project/app/build/outputs/apk/release/app-release-unsigned.apk"
+          test -f "$INPUT"
+          mkdir -p signed
+          "$SDK_TOOLS/zipalign" -P 16 -f 4 "$INPUT" "$SIGN_DIR/aligned.apk"
+          "$SDK_TOOLS/apksigner" sign --ks "$SIGN_DIR/coachflow.p12" --ks-type PKCS12 --ks-key-alias coachflow --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD --out signed/CoachFlow.apk "$SIGN_DIR/aligned.apk"
+          keytool -exportcert -alias coachflow -keystore "$SIGN_DIR/coachflow.p12" -storetype PKCS12 -storepass:env KEYSTORE_PASSWORD -file "$SIGN_DIR/cert.der"
+          unset KEYSTORE_PASSWORD
+          EXPECTED="$(sha256sum "$SIGN_DIR/cert.der" | cut -d ' ' -f 1)"
+          "$SDK_TOOLS/apksigner" verify --verbose --print-certs signed/CoachFlow.apk | tee "$SIGN_DIR/verification.txt"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED" "$SIGN_DIR/verification.txt"
+          grep -Fx "Number of signers: 1" "$SIGN_DIR/verification.txt"
+          echo "CoachFlow signing certificate verified."
+
+      - name: Upload signed APK
         uses: actions/upload-artifact@v4
         with:
-          name: abonement-manager-debug-apk
-          path: project/app/build/outputs/apk/debug/app-debug.apk
+          name: CoachFlow-signed-apk
+          path: signed/CoachFlow.apk
           if-no-files-found: error
