@@ -51,10 +51,10 @@ jobs:
           }
           EOF
 
-      - name: Apply version 1.3 source
+      - name: Apply version 1.4 source
         run: |
-          cp version13/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
-          sed -i 's/versionCode = 1/versionCode = 4/; s/versionName = "1.0"/versionName = "1.3"/' project/app/build.gradle.kts
+          cp version14/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
+          sed -i 's/versionCode = 1/versionCode = 5/; s/versionName = "1.0"/versionName = "1.4"/' project/app/build.gradle.kts
 
       - name: Build debug APK
         working-directory: project
