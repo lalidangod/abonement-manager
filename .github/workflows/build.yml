@@ -113,7 +113,14 @@ jobs:
           unset KEYSTORE_PASSWORD
           EXPECTED="$(sha256sum "$SIGN_DIR/cert.der" | cut -d ' ' -f 1)"
           "$SDK_TOOLS/apksigner" verify --verbose --print-certs signed/CoachFlow.apk | tee "$SIGN_DIR/verification.txt"
-          grep -Fx "Signer #1 certificate SHA-256 digest: $EXPECTED" "$SIGN_DIR/verification.txt"
+          # Prevent accidental signing-key replacement in future builds.
+          PINNED="2bea325aedc3207de7dd3c3edee9e8836ba3ff4b1568bb514c210b42dd1dd96f"
+          if [[ "$EXPECTED" != "$PINNED" ]]; then
+            echo "Signing certificate does not match the permanent CoachFlow certificate."
+            exit 1
+          fi
+          ACTUAL="$(awk '/certificate SHA-256 digest:/ {print $NF}' "$SIGN_DIR/verification.txt" | sort -u)"
+          test "$ACTUAL" = "$EXPECTED"
           grep -Fx "Number of signers: 1" "$SIGN_DIR/verification.txt"
           echo "CoachFlow signing certificate verified."
 
