@@ -38,9 +38,22 @@ jobs:
           mkdir -p project
           unzip -q "$ARCHIVE" -d project
 
+      - name: Align Java and Kotlin JVM targets
+        working-directory: project
+        shell: bash
+        run: |
+          cat > align-jvm.gradle <<'EOF'
+          gradle.beforeProject { p ->
+              p.pluginManager.withPlugin('com.android.application') {
+                  p.android.compileOptions.sourceCompatibility = JavaVersion.VERSION_17
+                  p.android.compileOptions.targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
       - name: Build debug APK
         working-directory: project
-        run: gradle assembleDebug
+        run: gradle -I align-jvm.gradle assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
