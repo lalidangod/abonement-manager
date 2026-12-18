@@ -56,10 +56,11 @@ jobs:
           }
           EOF
 
-      - name: Apply CoachFlow 1.9 source
+      - name: Apply CoachFlow 2.0 source
         run: |
-          cp version19/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
-          sed -i 's/versionCode = 1/versionCode = 13/; s/versionName = "1.0"/versionName = "1.9"/' project/app/build.gradle.kts
+          cp version20/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
+          cp version20/CoachFlowBackupCipher.java project/app/src/main/java/com/example/abonementmanager/CoachFlowBackupCipher.java
+          sed -i 's/versionCode = 1/versionCode = 14/; s/versionName = "1.0"/versionName = "2.0"/' project/app/build.gradle.kts
 
           mkdir -p project/app/src/main/res/drawable
           cat > project/app/src/main/res/drawable/coachflow_icon.xml <<'EOF'
@@ -76,10 +77,22 @@ jobs:
           ET.register_namespace("android",ns)
           tree=ET.parse(p)
           app=tree.getroot().find("application")
-          for key,value in {"label":"CoachFlow","icon":"@drawable/coachflow_icon","roundIcon":"@drawable/coachflow_icon"}.items():
+          for key,value in {"label":"CoachFlow","icon":"@drawable/coachflow_icon","roundIcon":"@drawable/coachflow_icon","allowBackup":"false"}.items():
               app.set("{"+ns+"}"+key,value)
+          root=tree.getroot()
+          android="{"+ns+"}"
+          permission="android.permission.RECEIVE_BOOT_COMPLETED"
+          if not any(el.get(android+"name")==permission for el in root.findall("uses-permission")):
+              root.insert(0,ET.Element("uses-permission",{android+"name":permission}))
+          ET.SubElement(app,"service",{android+"name":"com.example.abonementmanager.CoachFlowBackupJob",android+"permission":"android.permission.BIND_JOB_SERVICE",android+"exported":"true"})
           tree.write(p,encoding="utf-8",xml_declaration=True)
           PY
+
+      - name: Test backup encryption and integrity
+        run: |
+          mkdir -p "$RUNNER_TEMP/coachflow-tests"
+          javac -d "$RUNNER_TEMP/coachflow-tests" version20/CoachFlowBackupCipher.java
+          java -cp "$RUNNER_TEMP/coachflow-tests" com.example.abonementmanager.CoachFlowBackupCipher
 
       - name: Build release APK
         working-directory: project
