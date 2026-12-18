@@ -1113,7 +1113,7 @@ private fun cleanPhotos(c:Context,clients:List<JSONObject>){
     File(c.filesDir,"student_photos").listFiles()?.filter{it.isFile&&it.name.endsWith(".jpg")&&it.name !in keep}?.forEach{it.delete()}
 }
 @Composable private fun StudentPhoto(c:Context,key:String){
-    val b by produceState<Bitmap?>(null,key){value=null;value=withContext(Dispatchers.IO){if(key.isBlank())null else runCatching{photoFile(c,key)?.let{BitmapFactory.decodeFile(it.path,BitmapFactory.Options().apply{inSampleSize=4})}}.getOrNull()}}
+    val b=produceState<Bitmap?>(null,key){value=null;value=withContext(Dispatchers.IO){if(key.isBlank())null else runCatching{photoFile(c,key)?.let{BitmapFactory.decodeFile(it.path,BitmapFactory.Options().apply{inSampleSize=4})}}.getOrNull()}}.value
     if(b!=null)Image(b.asImageBitmap(),"Фото ученика",Modifier.size(54.dp).clip(CircleShape),contentScale=ContentScale.Crop)
     else Box(Modifier.size(54.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),contentAlignment=Alignment.Center){Text("Фото",style=MaterialTheme.typography.labelSmall)}
 }
