@@ -56,11 +56,11 @@ jobs:
           }
           EOF
 
-      - name: Apply CoachFlow 2.1 source
+      - name: Apply CoachFlow 2.2 source
         run: |
-          cp version21/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
+          cp version22/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
           cp version20/CoachFlowBackupCipher.java project/app/src/main/java/com/example/abonementmanager/CoachFlowBackupCipher.java
-          sed -i 's/versionCode = 1/versionCode = 15/; s/versionName = "1.0"/versionName = "2.1"/' project/app/build.gradle.kts
+          sed -i 's/versionCode = 1/versionCode = 16/; s/versionName = "1.0"/versionName = "2.2"/' project/app/build.gradle.kts
 
           mkdir -p project/app/src/main/res/drawable
           cat > project/app/src/main/res/drawable/coachflow_icon.xml <<'EOF'
