@@ -56,11 +56,11 @@ jobs:
           }
           EOF
 
-      - name: Apply CoachFlow 2.2 source
+      - name: Apply CoachFlow 2.3 source
         run: |
-          cp version22/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
+          cp version23/MainActivity.kt project/app/src/main/java/com/example/abonementmanager/MainActivity.kt
           cp version20/CoachFlowBackupCipher.java project/app/src/main/java/com/example/abonementmanager/CoachFlowBackupCipher.java
-          sed -i 's/versionCode = 1/versionCode = 16/; s/versionName = "1.0"/versionName = "2.2"/' project/app/build.gradle.kts
+          sed -i 's/versionCode = 1/versionCode = 17/; s/versionName = "1.0"/versionName = "2.3"/' project/app/build.gradle.kts
 
           mkdir -p project/app/src/main/res/drawable
           cat > project/app/src/main/res/drawable/coachflow_icon.xml <<'EOF'
@@ -85,7 +85,17 @@ jobs:
           if not any(el.get(android+"name")==permission for el in root.findall("uses-permission")):
               root.insert(0,ET.Element("uses-permission",{android+"name":permission}))
           ET.SubElement(app,"service",{android+"name":"com.example.abonementmanager.CoachFlowBackupJob",android+"permission":"android.permission.BIND_JOB_SERVICE",android+"exported":"true"})
+          # Re-arm reminders after an app update, clock change, or time-zone change.
+          boot=next(el for el in app.findall("receiver") if el.get(android+"name")==".BootReceiver")
+          intent_filter=boot.find("intent-filter")
+          for action in ["android.intent.action.MY_PACKAGE_REPLACED","android.intent.action.TIME_SET","android.intent.action.TIMEZONE_CHANGED"]:
+              if not any(el.get(android+"name")==action for el in intent_filter.findall("action")):
+                  ET.SubElement(intent_filter,"action",{android+"name":action})
           tree.write(p,encoding="utf-8",xml_declaration=True)
+          # Match native dialog accent to the web palette.
+          styles="project/app/src/main/res/values/styles.xml"
+          with open(styles,encoding="utf-8") as f: content=f.read()
+          with open(styles,"w",encoding="utf-8") as f: f.write(content.replace("#16865B","#153D31"))
           PY
 
       - name: Test backup encryption and integrity
